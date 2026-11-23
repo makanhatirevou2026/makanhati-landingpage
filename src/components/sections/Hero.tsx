@@ -4,16 +4,16 @@ import { trackHeroCtaClick } from '@/lib/analytics';
 
 export function Hero() {
   return (
-    <section className="hero" id="hero" aria-labelledby="hero-heading">
+    <section className="hero hero-revised" id="hero" aria-labelledby="hero-heading">
       <div className="container hero-grid">
         <div className="hero-copy">
           <p className="eyebrow">MakanHati · Catering Harian</p>
           <h1 id="hero-heading">
-            Your Food,
-            <span className="hero-chosen">Chosen by <em>Mood</em></span>
+            Galau mau makan apa?
+            <span className="hero-answer">Pilih rasanya,<br />kami siapkan <em>menunya!</em></span>
           </h1>
           <p className="hero-description">
-            Menu rumahan yang berganti setiap hari, dengan rasa <strong>gurih</strong>, <strong>pedas</strong>, atau <strong>creamy</strong> sesuai mood kamu.
+            Catering harian dengan rasa <strong>gurih</strong>, <strong>pedas</strong>, atau <strong>creamy</strong>. Menu berganti setiap hari, sesuai selera kamu.
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#pesan" onClick={trackHeroCtaClick}>

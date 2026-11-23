@@ -12,7 +12,6 @@ export function HowItWorks() {
     <section className="section how-section" id="cara-kerja" aria-labelledby="how-heading">
       <div className="container">
         <div className="section-heading">
-          <p className="eyebrow">Cara Kerja</p>
           <h2 id="how-heading">Proses Catering <em>di MakanHati</em></h2>
           <p>Begini gambaran alur layanan saat MakanHati hadir di Kuningan.</p>
         </div>

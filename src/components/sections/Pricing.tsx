@@ -1,4 +1,7 @@
-import { MoonStar, Sun, SunMoon } from 'lucide-react';
+'use client';
+
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CakeSlice, Check, MoonStar, Sun, SunMoon } from 'lucide-react';
 import {
   PACKAGES,
   WEEKEND_ADDON,
@@ -38,22 +41,26 @@ const MAIN_CARDS: {
   },
 ];
 
-function PriceOption({ label, price, portions, bestValue = false }: {
+const PACKAGE_NAMES = ['Sibuk Seharian', 'Setengah Hari', 'Lembur', 'Magang', 'Mager'];
+
+function PriceOption({ label, price, portions, bestValue = false, originalPrice }: {
   label: string;
   price: number;
   portions: number;
   bestValue?: boolean;
+  originalPrice?: number;
 }) {
   return (
-    <div className="price-option">
+    <div className={`price-option${label === 'Bulanan' ? ' monthly-option' : ''}`}>
       <div>
-        <span className={bestValue ? 'duration-label' : undefined}>
-          {label}
+        <span>{label}</span>
+        <div className="price-amount">
           {bestValue && <span className="best-value">Best value</span>}
-        </span>
-        <strong>{formatPrice(price)}</strong>
+          {originalPrice && <del aria-label={`Harga sebelum promo ${formatPrice(originalPrice)}`}>{formatPrice(originalPrice)}</del>}
+          <strong>{formatPrice(price)}</strong>
+        </div>
       </div>
-      <small>{portions}x makan</small>
+      <small>{portions}x makan · {formatPrice(price / portions)}/porsi</small>
     </div>
   );
 }
@@ -68,27 +75,58 @@ function PackageCard({ card, index }: { card: (typeof MAIN_CARDS)[number]; index
   if (!weekly || !monthly) return null;
 
   return (
-    <article className={`price-card${card.featured ? ' featured' : ''}`}>
+    <article className={`price-card package-${card.id}${card.featured ? ' featured' : ''}`}>
+      <div className="package-copy">
       <div className="price-ordinal">
         <Icon className="package-icon" aria-hidden="true" />
-        <span>Paket {String(index + 1).padStart(2, '0')}</span>
+        <span>Paket {String(index + 1).padStart(2, '0')} · Senin–Jumat</span>
       </div>
       <h3>{card.title}</h3>
       <p className="package-nickname">{card.schedule === 'siang-malam' ? 'Siang & Malam' : card.schedule === 'siang' ? 'Siang saja' : 'Malam saja'}</p>
       <p className="price-description">{card.description}</p>
-      <div className="price-options">
-        <PriceOption label="Mingguan" price={weekly.price} portions={weekly.portions} />
-        <PriceOption label="Bulanan" price={monthly.price} portions={monthly.portions} bestValue={card.featured} />
       </div>
-      <a className={`btn ${card.featured ? 'btn-primary' : 'btn-outline'} choose-subscription`} href="#pesan">
-        Daftar Sekarang
-        <svg className="cta-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
-      </a>
+      <div className="package-cost">
+      <div className="price-options">
+        <PriceOption label="Bulanan" price={monthly.price} portions={monthly.portions} bestValue={card.featured} originalPrice={card.featured ? 1600000 : undefined} />
+        <PriceOption label="Mingguan" price={weekly.price} portions={weekly.portions} />
+      </div>
+      </div>
     </article>
   );
 }
 
 export function Pricing() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const swipeStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const changePackage = (direction: -1 | 1) => {
+    setActiveIndex((index) => (index + direction + PACKAGE_NAMES.length) % PACKAGE_NAMES.length);
+  };
+  const handleTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    let index: number;
+    if (event.key === 'ArrowRight') index = (activeIndex + 1) % PACKAGE_NAMES.length;
+    else if (event.key === 'ArrowLeft') index = (activeIndex - 1 + PACKAGE_NAMES.length) % PACKAGE_NAMES.length;
+    else if (event.key === 'Home') index = 0;
+    else if (event.key === 'End') index = PACKAGE_NAMES.length - 1;
+    else return;
+    event.preventDefault();
+    setActiveIndex(index);
+    tabsRef.current[index]?.focus();
+  };
+  const startSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || (event.target as HTMLElement).closest('a,button,input')) return;
+    swipeStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  };
+  const finishSwipe = (event: PointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.abs(deltaX) >= 55 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
+      changePackage(deltaX < 0 ? 1 : -1);
+    }
+  };
   const trial = PACKAGES.find((item) => item.id === 'trial');
   const trialLunch = trial?.variants.find((variant) => variant.mealSchedule === 'siang');
   const trialDual = trial?.variants.find((variant) => variant.mealSchedule === 'siang-malam');
@@ -96,7 +134,7 @@ export function Pricing() {
   const weekendDual = WEEKEND_ADDON.variants.find((variant) => variant.mealSchedule === 'siang-malam');
 
   return (
-    <section className="section" id="paket" aria-labelledby="pricing-heading">
+    <section className="section package-carousel" id="paket" aria-labelledby="pricing-heading">
       <div className="container">
         <div className="pricing-heading">
           <div>
@@ -104,14 +142,33 @@ export function Pricing() {
             <h2 id="pricing-heading">Kenali paket yang <em>cocok untuk kamu</em></h2>
             <p>Paket langganan mulai dari Rp175.000.</p>
           </div>
-          <span className="schedule-note">Paket utama · Senin–Jumat</span>
         </div>
 
-        <div className="pricing-grid">
-          {MAIN_CARDS.map((card, index) => <PackageCard key={card.id} card={card} index={index} />)}
+        <ul className="package-inclusions" aria-label="Sudah termasuk dalam paket">
+          <li><Check aria-hidden="true" />Menu berganti setiap hari</li>
+          <li><Check aria-hidden="true" />Gratis ongkir</li>
+        </ul>
+
+        <div className="package-navigation" role="group" aria-label="Navigasi paket langganan">
+          <button type="button" className="package-arrow" aria-label="Paket sebelumnya" aria-controls={`package-panel-${activeIndex}`} onClick={() => changePackage(-1)}><ArrowLeft aria-hidden="true" /></button>
+          <p className="package-position" role="status" aria-live="polite" aria-atomic="true"><strong>{PACKAGE_NAMES[activeIndex]}</strong><span>{String(activeIndex + 1).padStart(2, '0')} / {String(PACKAGE_NAMES.length).padStart(2, '0')}</span></p>
+          <button type="button" className="package-arrow" aria-label="Paket berikutnya" aria-controls={`package-panel-${activeIndex}`} onClick={() => changePackage(1)}><ArrowRight aria-hidden="true" /></button>
         </div>
 
-        <div className="trial-addon-grid">
+        <div className="package-picker" role="tablist" aria-label="Lihat paket" onKeyDown={handleTabKey}>
+          {PACKAGE_NAMES.map((name, index) => (
+            <button type="button" role="tab" key={name} id={`package-tab-${index}`} aria-controls={`package-panel-${index}`} aria-selected={activeIndex === index} tabIndex={activeIndex === index ? 0 : -1} ref={(element) => { tabsRef.current[index] = element; }} onClick={() => setActiveIndex(index)}>{name}</button>
+          ))}
+        </div>
+
+        <div className="package-stage" onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={() => { swipeStart.current = null; }}>
+          {MAIN_CARDS.map((card, index) => (
+            <div className="package-panel" key={card.id} role="tabpanel" id={`package-panel-${index}`} aria-labelledby={`package-tab-${index}`} tabIndex={0} hidden={activeIndex !== index}>
+              <PackageCard card={card} index={index} />
+            </div>
+          ))}
+
+          <div className="package-panel" role="tabpanel" id="package-panel-3" aria-labelledby="package-tab-3" tabIndex={0} hidden={activeIndex !== 3}>
           <article className="compact-package">
             <div>
               <p className="eyebrow">Trial · 3 Hari</p>
@@ -121,10 +178,11 @@ export function Pricing() {
             <div className="compact-prices">
               {trialLunch && <><span>Siang atau malam · {trialLunch.portions}x</span><strong>{formatPrice(trialLunch.price)}</strong></>}
               {trialDual && <><span>Siang dan malam · {trialDual.portions}x</span><strong>{formatPrice(trialDual.price)}</strong></>}
-              <a className="btn btn-outline" href="#pesan">Daftar Sekarang</a>
             </div>
           </article>
+          </div>
 
+          <div className="package-panel" role="tabpanel" id="package-panel-4" aria-labelledby="package-tab-4" tabIndex={0} hidden={activeIndex !== 4}>
           <article className="compact-package">
             <div>
               <p className="eyebrow">Add-on Weekend</p>
@@ -137,8 +195,25 @@ export function Pricing() {
               <p>Sabtu &amp; Minggu</p>
             </div>
           </article>
+          </div>
         </div>
-        <p className="addon-note">{WEEKEND_ADDON.note}</p>
+
+        <div className="package-details-note">
+          {activeIndex < MAIN_CARDS.length ? (
+            <p className="monthly-perk"><CakeSlice aria-hidden="true" /><span><strong>Bonus dessert untuk paket bulanan.</strong> Gratis pada minggu pertama setiap pemesanan paket bulanan.</span></p>
+          ) : activeIndex === 4 ? (
+            <p className="addon-note">{WEEKEND_ADDON.note}</p>
+          ) : (
+            <p className="addon-note">Paket Magang adalah pilihan trial selama 3 hari kerja.</p>
+          )}
+        </div>
+        <div className="package-action">
+          <a className="btn btn-primary" href="#pesan">
+            Daftar Langganan
+            <ArrowUpRight className="cta-icon" aria-hidden="true" />
+          </a>
+        </div>
+        <p className="package-registration-note">Tombol daftar menuju form pendaftaran. Pilihan paket dibahas saat konfirmasi dengan tim kami.</p>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import './landing.css';
+import './revision.css';
 import { Header } from '@/components/sections/Header';
 import { Hero } from '@/components/sections/Hero';
 import { SignupForm } from '@/components/sections/SignupForm';
@@ -7,6 +8,7 @@ import { MenuSection } from '@/components/sections/MenuSection';
 import { Pricing } from '@/components/sections/Pricing';
 import { HowItWorks } from '@/components/sections/HowItWorks';
 import { FAQ } from '@/components/sections/FAQ';
+import { ClosingCTA } from '@/components/sections/ClosingCTA';
 import { Footer } from '@/components/sections/Footer';
 import { MobileCTA } from '@/components/ui/MobileCTA';
 import { FAQ_ITEMS } from '@/data/faq';
@@ -48,6 +50,7 @@ export default function HomePage() {
         <Pricing />
         <HowItWorks />
         <FAQ />
+        <ClosingCTA />
       </main>
       <Footer />
       <MobileCTA />

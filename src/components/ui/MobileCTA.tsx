@@ -11,6 +11,7 @@ export function MobileCTA() {
       const hero = document.getElementById('hero');
       const form = document.getElementById('pesan');
       const footer = document.querySelector('.site-footer');
+      const closing = document.getElementById('mulai-berlangganan');
       if (!hero || !form || !footer || !window.matchMedia('(max-width: 760px)').matches) {
         setIsHidden(true);
         return;
@@ -23,9 +24,11 @@ export function MobileCTA() {
       const heroVisible = heroBox.top < window.innerHeight && heroBox.bottom > headerBottom;
       const formVisible = formBox.top < window.innerHeight && formBox.bottom > 0;
       const footerVisible = footerBox.top < window.innerHeight && footerBox.bottom > 0;
+      const closingBox = closing?.getBoundingClientRect();
+      const closingVisible = closingBox && closingBox.top < window.innerHeight && closingBox.bottom > headerBottom;
       const formFocused = form.contains(document.activeElement);
 
-      setIsHidden(heroVisible || formVisible || footerVisible || formFocused);
+      setIsHidden(Boolean(heroVisible || formVisible || footerVisible || closingVisible || formFocused));
     };
 
     window.addEventListener('scroll', updateVisibility, { passive: true });
